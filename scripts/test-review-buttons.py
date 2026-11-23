@@ -30,7 +30,7 @@ def main(directory, sid):
 
     with http.server.ThreadingHTTPServer(('127.0.0.1', 0), Receiver) as httpd, tempfile.TemporaryDirectory() as tmp:
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
-        env = {**os.environ, 'EDITS_REVIEW_HOME': tmp}
+        env = {**os.environ, 'EDITS_REVIEW_HOME': tmp, 'EDITS_REVIEW_LANG': 'zh-CN'}
         registry = Path(tmp, 'editor-windows')
         registry.mkdir()
         (registry / 'test.json').write_text(json.dumps(dict(port=httpd.server_port, pid=os.getpid(),

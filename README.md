@@ -1,14 +1,14 @@
 # OpenCode Edits Review
 
-在 OpenCode 输入框上方保留一份**跨轮次、按会话隔离**的待审列表。点击文件，跳转到 VS Code 原生差异编辑器。**不依赖 Git**：可以直接把两个仓库的共同父目录作为工作目录。
+**简体中文** · [English](README.en.md)
 
-## 使用示例：跨两个仓库审阅重试策略
+让 Agent 继续工作，按自己的节奏审阅。OpenCode 汇总尚未确认的改动，VS Code 用原生 diff 逐块保留、拒绝或手改。工作目录不必是 Git 仓库。
 
-第一轮让 Agent 修改 `client/retry.ts` 的重试次数和退避算法，并在 `server/limits.ts` 中定义等待上限；第二轮再补 `client/retry.test.ts`。第一轮没有点保留，两轮的 **3 个待审文件（+19 / −2）** 会一起留在输入框上方。
+![实机操作：左侧待审栏累积两轮的三个文件，右侧是可逐块审阅的客户端重试策略差异](assets/review-retry-policy.png)
 
-![实际运行截图：下方是两轮累积的三个待审文件，上方是 client/retry.ts 的左右对照，以及每个差异块的保留和拒绝操作](assets/review-retry-policy.png)
+**图中案例：跨仓库调整重试策略。** 第一轮修改客户端策略并新增服务端上限，第二轮补测试。一共 3 个文件（+19 / −2）。打开 `client/retry.ts`，只保留 `maxAttempts: 2 → 4` 这一块，其他改动仍留在列表中。图中两处界面均裁自实际运行窗口。
 
-点击下方的 `client/retry.ts` 会打开图中的对照视图。例如，只想保留重试次数从 `2` 到 `4` 的修改，就点右侧 `maxAttempts` 上方的 **✓ 保留此块**；退避算法和另外两个文件仍可继续审阅。
+**语言**：支持简体中文和英文。编辑器跟随 VS Code 显示语言；独立终端按环境语言选择，其余语言回退为英文。可在启动前设置 `EDITS_REVIEW_LANG=zh-CN` 或 `en` 覆盖运行时文案；命令面板标题始终跟随 VS Code 显示语言。
 
 ## 本地安装
 
@@ -19,7 +19,7 @@
    ```powershell
    npm ci
    npm run package:vscode
-   code --install-extension .\vscode\opencode-edits-review-0.1.2.vsix
+   code --install-extension .\vscode\opencode-edits-review-0.2.0.vsix
    ```
 
 2. 把**插件仓库的绝对目录**追加到要工作的父目录的 `opencode.json` 的 `plugins` 数组中。若希望所有工作区启用，也可以改用户的 `~/.config/opencode/opencode.json`。保留已有配置和其他插件。可用 `(Get-Location).Path.Replace('\','/')` 得到正斜杠路径。例如：

@@ -1,0 +1,9 @@
+{
+  "description": "Review cumulative OpenCode edits in the native VS Code diff editor.",
+  "open": "Edits Review: Open pending edits",
+  "block": "Edits Review: Review a block",
+  "keepFile": "Edits Review: Keep current file",
+  "rejectFile": "Edits Review: Reject current file",
+  "keepAll": "Edits Review: Keep all session edits",
+  "rejectAll": "Edits Review: Reject all session edits"
+}

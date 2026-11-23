@@ -1,10 +1,10 @@
 {
   "name": "opencode-edits-review",
   "publisher": "local-review",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "icon": "media/icon.png",
   "displayName": "OpenCode Edits Review",
-  "description": "Review cumulative OpenCode edits in the native VS Code diff editor.",
+  "description": "%description%",
   "engines": { "vscode": "^1.96.0" },
   "extensionKind": ["workspace"],
   "capabilities": { "untrustedWorkspaces": { "supported": false } },
@@ -12,12 +12,12 @@
   "main": "./dist/extension.cjs",
   "contributes": {
     "commands": [
-      { "command": "editsReview.open", "title": "Edits Review: 打开待审变更" },
-      { "command": "editsReview.block", "title": "Edits Review: 选择差异块并处理" },
-      { "command": "editsReview.keepFile", "title": "Edits Review: 保留当前文件" },
-      { "command": "editsReview.rejectFile", "title": "Edits Review: 拒绝当前文件" },
-      { "command": "editsReview.keepAll", "title": "Edits Review: 保留本会话全部变更" },
-      { "command": "editsReview.rejectAll", "title": "Edits Review: 拒绝本会话全部变更" }
+      { "command": "editsReview.open", "title": "%open%" },
+      { "command": "editsReview.block", "title": "%block%" },
+      { "command": "editsReview.keepFile", "title": "%keepFile%" },
+      { "command": "editsReview.rejectFile", "title": "%rejectFile%" },
+      { "command": "editsReview.keepAll", "title": "%keepAll%" },
+      { "command": "editsReview.rejectAll", "title": "%rejectAll%" }
     ],
     "menus": { "editor/title": [
       { "command": "editsReview.block", "when": "editsReview.active", "group": "navigation" },

@@ -45,7 +45,8 @@ exports.run = async function () {
     await openInEditor(sid, 'open', name);
     const rhs = v.window.tabGroups.activeTabGroup.activeTab.input.modified;
     const buttons = await v.commands.executeCommand('vscode.executeCodeLensProvider', rhs);
-    const keep = buttons.find(b => b.command?.title.includes('保留此块'))?.command;
+    const label = (await import('../lib/i18n.mjs')).translator(v.env.language).t('保留此块');
+    const keep = buttons.find(b => b.command?.title === `✓ ${label}`)?.command;
     assert.ok(keep, 'missing Keep CodeLens for ' + name);
     await v.commands.executeCommand(keep.command, ...keep.arguments);
     assert.equal(store.load(sid).files.length, 0);

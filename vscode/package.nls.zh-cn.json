@@ -1,0 +1,9 @@
+{
+  "description": "在 VS Code 原生差异编辑器中审阅 OpenCode 跨轮累积的变更。",
+  "open": "Edits Review: 打开待审变更",
+  "block": "Edits Review: 选择差异块并处理",
+  "keepFile": "Edits Review: 保留当前文件",
+  "rejectFile": "Edits Review: 拒绝当前文件",
+  "keepAll": "Edits Review: 保留本会话全部变更",
+  "rejectAll": "Edits Review: 拒绝本会话全部变更"
+}

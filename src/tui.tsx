@@ -4,6 +4,7 @@ import { createSignal, For, Show, onMount, onCleanup, type JSX } from "solid-js"
 import { statSync } from "node:fs"
 import { filename, load } from "../lib/reader.mjs"
 import { openInEditor } from "../lib/editor-bridge.mjs"
+import { translator } from "../lib/i18n.mjs"
 
 const green = "#4cc991", red = "#ec7c84", yellow = "#e6bd6c"
 
@@ -38,6 +39,7 @@ function ReviewButton(props: { label: string; color: string; click: () => void; 
 
 function ReviewBar(props: { sid: string }) {
   const ctx = usePlugin()
+  const { t, message } = translator()
   const [open, toggle] = createSignal(true)
   const [rows, setRows] = createSignal<{ path: string; plus: number; minus: number; conflict: boolean; color: string; badge: string }[]>([])
   const [warning, setWarning] = createSignal("")
@@ -54,28 +56,28 @@ function ReviewBar(props: { sid: string }) {
         color: file.base === null ? green : file.tip === null ? red : yellow,
         badge: file.base === null ? "A" : file.tip === null ? "D" : "M",
       })))
-      setWarning(state?.warnings?.at(-1) ?? "")
+      setWarning(message(state?.warnings?.at(-1) ?? ""))
       setBusy(!!state?.active.length)
       stamp = next
-    } catch (e) { setWarning(String(e)) }
+    } catch (e) { setWarning(message(e instanceof Error ? e.message : String(e))) }
   }
   onMount(() => { refresh(); const t = setInterval(refresh, 500); onCleanup(() => clearInterval(t)) })
   async function launch(action: string, path?: string) {
     try { await openInEditor(props.sid, action, path) }
-    catch (e) { ctx.ui.toast.show({ message: e instanceof Error ? e.message : String(e), variant: "error" }) }
+    catch (e) { ctx.ui.toast.show({ message: message(e instanceof Error ? e.message : String(e)), variant: "error" }) }
   }
   const plus = () => rows().reduce((n, r) => n + r.plus, 0)
   const minus = () => rows().reduce((n, r) => n + r.minus, 0)
   return <Show when={rows().length || warning()}>
-    <box flexDirection="column">
+    <box flexDirection="column" border={["left"]} borderColor="#64778a" paddingLeft={1}>
       <box flexDirection="row" flexWrap="wrap">
-        <text onMouseDown={() => toggle(!open())}>{open() ? "▾ " : "▸ "}待审变更 · {rows().length} 个文件  </text>
+        <text onMouseDown={() => toggle(!open())}>{open() ? "▾ " : "▸ "}{t("待审变更")} · {t("{0} 个文件", rows().length)}  </text>
         <Show when={plus() > 0}><text fg={green}>+{plus()} </text></Show>
         <Show when={minus() > 0}><text fg={red}>−{minus()}  </text></Show>
-        <Show when={!busy()} fallback={<text>记录中…</text>}>
-          <ReviewButton color={red} label="[全部拒绝]" click={() => !busy() && launch("reject")} />
+        <Show when={!busy()} fallback={<text>{t("记录中…")}</text>}>
+          <ReviewButton color={red} label={`[${t("全部拒绝")}]`} click={() => !busy() && launch("reject")} />
           <text>  </text>
-          <ReviewButton color={green} label="[全部保留]" click={() => !busy() && launch("keep")} />
+          <ReviewButton color={green} label={`[${t("全部保留")}]`} click={() => !busy() && launch("keep")} />
         </Show>
       </box>
       <Show when={open()}>

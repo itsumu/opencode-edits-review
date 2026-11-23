@@ -2,6 +2,7 @@ const v = require('vscode');
 const fs = require('node:fs'), p = require('node:path');
 const store = require('../../lib/store.cjs'), model = require('../../lib/review.cjs');
 const { serveEditor } = require('../../lib/editor-bridge.mjs');
+const { t, message } = require('../../lib/i18n.mjs').translator(v.env.language);
 const SCHEME = 'edits-review';
 function keyPath(path) { return process.platform === 'win32' ? path.toLowerCase() : path; }
 function inWorkspace(state) {
@@ -59,7 +60,7 @@ async function activate(context) {
   const log = v.window.createOutputChannel('Edits Review', { log: true });
   subs.push(log);
   const lensEvent = new v.EventEmitter(), baseEvent = new v.EventEmitter();
-  const notify = msg => v.window.showErrorMessage(`Edits Review: ${msg}`);
+  const notify = msg => v.window.showErrorMessage(`Edits Review: ${message(msg)}`);
   const guarded = fn => async (...args) => {
     try { return await fn(...args); } catch (e) { log.warn(String(e)); void notify(e.message ?? String(e)); }
   };
@@ -105,7 +106,7 @@ async function activate(context) {
     const { path } = store.safePath(s.root, name);
     const right = fs.existsSync(path) ? v.Uri.file(path) : sourceUri(sid, name, 'absent');
     await v.commands.executeCommand('vscode.diff', sourceUri(sid, name, 'base'), right,
-      `${name} · 待审变更`, { preview: false });
+      `${name} · ${t('待审变更')}`, { preview: false });
     seen = undefined; refresh();
   }
   async function chooseSession() {
@@ -113,20 +114,20 @@ async function activate(context) {
     for (const entry of fs.readdirSync(store.home(), { withFileTypes: true })) {
       if (!entry.isFile() || !/^ses_[\w-]+\.json$/.test(entry.name)) continue;
       const s = store.load(entry.name.slice(0, -5));
-      if (inWorkspace(s) && s.files.length) items.push({ label: s.sid, description: `${s.files.length} 个文件 · ${s.root}` });
+      if (inWorkspace(s) && s.files.length) items.push({ label: s.sid, description: `${t('{0} 个文件', s.files.length)} · ${s.root}` });
     }
-    if (!items.length) { v.window.showInformationMessage('当前工作区没有待审变更。'); return; }
-    return (await v.window.showQuickPick(items, { title: '选择待审会话' }))?.label;
+    if (!items.length) { v.window.showInformationMessage(t('当前工作区没有待审变更。')); return; }
+    return (await v.window.showQuickPick(items, { title: t('选择待审会话') }))?.label;
   }
   async function chooseFile() {
-    if (!fs.existsSync(store.home())) { v.window.showInformationMessage('暂无待审变更。'); return; }
+    if (!fs.existsSync(store.home())) { v.window.showInformationMessage(t('暂无待审变更。')); return; }
     const sid = await chooseSession();
     if (!sid) return;
     const file = await v.window.showQuickPick(stateFor(sid).files.map(f => {
       const [icon, color] = f.base === null ? ['diff-added', 'added'] : f.tip === null ? ['diff-removed', 'deleted'] : ['diff-modified', 'modified'];
       return { label: f.path, description: counts(f.plus, f.minus),
         iconPath: new v.ThemeIcon(icon, new v.ThemeColor(`gitDecoration.${color}ResourceForeground`)) };
-    }), { title: '选择待审文件' });
+    }), { title: t('选择待审文件') });
     if (file) await openFile(sid, file.label);
   }
   async function act(sid, file, action, index, rev) {
@@ -160,21 +161,20 @@ async function activate(context) {
     const s = stateFor(sid);
     const todo = s.files.map(f => [f.path, model.revision(f)]);
     if (!todo.length) return;
-    const verb = action === 'keep' ? '保留' : '拒绝';
     log.info(`request ${action} all ${sid} files=${todo.length}`);
     const reject = action === 'reject';
-    const confirm = reject ? '拒绝并回退文件' : '保留当前修改';
+    const confirm = t(reject ? '拒绝并回退文件' : '保留当前修改');
     const picked = await v.window.showWarningMessage(
-      reject ? `将回退 ${todo.length} 个文件的待审修改。` : `保留 ${todo.length} 个文件的当前修改？不会写入工作文件。`,
-      { modal: true }, ...(reject ? ['不回退', confirm] : [confirm]));
+      t(reject ? '将回退 {0} 个文件的待审修改。' : '保留 {0} 个文件的当前修改？不会写入工作文件。', todo.length),
+      { modal: true }, ...(reject ? [t('不回退'), confirm] : [confirm]));
     if (picked !== confirm) { log.info(`cancel ${action} all ${sid}`); return; }
     log.info(`confirm ${action} all ${sid}`);
     const failed = [];
     for (const [file, rev] of todo) {
-      try { await act(sid, file, action, 'all', rev); } catch (e) { failed.push(file + ': ' + e.message); }
+      try { await act(sid, file, action, 'all', rev); } catch (e) { failed.push(file + ': ' + message(e.message)); }
     }
-    if (failed.length) v.window.showWarningMessage(`已处理 ${todo.length - failed.length}/${todo.length}。${failed.join('；')}`);
-    else v.window.showInformationMessage(`已${verb} ${todo.length} 个文件。`);
+    if (failed.length) v.window.showWarningMessage(t('已处理 {0}/{1}。{2}', todo.length - failed.length, todo.length, failed.join('; ')));
+    else v.window.showInformationMessage(t(reject ? '已拒绝 {0} 个文件。' : '已保留 {0} 个文件。', todo.length));
   }
   function command(id, fn) { subs.push(v.commands.registerCommand('editsReview.' + id, guarded(fn))); }
   command('open', chooseFile);
@@ -188,10 +188,10 @@ async function activate(context) {
     if (!f) return;
     const rev = model.revision(f);
     const block = await v.window.showQuickPick(model.hunks(f).map((h, i) =>
-      ({ label: `块 ${i + 1} · 第 ${h.b + 1} 行`, description: counts(h.new.length, h.old.length), i })));
+      ({ label: t('块 {0} · 第 {1} 行', i + 1, h.b + 1), description: counts(h.new.length, h.old.length), i })));
     if (!block) return;
-    const action = await v.window.showQuickPick(['保留', '拒绝']);
-    if (action) await act(sid, file, action === '保留' ? 'keep' : 'reject', block.i, rev);
+    const action = await v.window.showQuickPick([{label:t('保留'), id:'keep'}, {label:t('拒绝'), id:'reject'}]);
+    if (action) await act(sid, file, action.id, block.i, rev);
   });
   subs.push(v.languages.registerCodeLensProvider([{ scheme: 'file' }, { scheme: SCHEME }], {
     onDidChangeCodeLenses: lensEvent.event,
@@ -209,7 +209,7 @@ async function activate(context) {
         line = Math.max(0, Math.min(line, doc.lineCount - 1));
         const range = new v.Range(line, 0, line, 0);
         return ['keep', 'reject'].map(action => new v.CodeLens(range, {
-          title: action === 'keep' ? '✓ 保留此块' : '× 拒绝此块', command: 'editsReview.act',
+          title: action === 'keep' ? `✓ ${t('保留此块')}` : `× ${t('拒绝此块')}`, command: 'editsReview.act',
           arguments: [a.sid, a.file, action, i, rev],
         }));
       });
