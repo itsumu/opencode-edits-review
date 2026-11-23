@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <defs>
-    <linearGradient id="tile" x2="1" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#28394e"/><stop offset="1" stop-color="#111a2b"/>
+    <linearGradient id="tile" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop stop-color="#244754"/><stop offset="1" stop-color="#111c31"/>
     </linearGradient>
   </defs>
-  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#tile)"/>
-  <rect x="39" y="48" width="178" height="160" rx="18" fill="#182538" stroke="#91a3b9" stroke-width="6"/>
-  <path d="M40 84h176" stroke="#91a3b9" stroke-width="6"/>
-  <g fill="#a1b1c5"><circle cx="59" cy="67" r="4"/><circle cx="73" cy="67" r="4"/></g>
-  <g fill="none" stroke-linecap="round" stroke-width="10">
-    <path d="M61 111h18m-9-9v18m31-9h79" stroke="#64deac"/>
-    <path d="M61 145h18m22 0h55" stroke="#ff848e"/>
-    <path d="M61 179h18m22 0h67" stroke="#f2c773"/>
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#tile)"/>
+  <rect x="42" y="45" width="172" height="166" rx="24" fill="#142433" stroke="#a6bacb" stroke-width="8"/>
+  <path d="M42 82h172" stroke="#a6bacb" stroke-width="8"/>
+  <g fill="#a6bacb"><circle cx="62" cy="64" r="4"/><circle cx="78" cy="64" r="4"/></g>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="12">
+    <path d="M62 113h22m-11-11v22m31-11h80" stroke="#66e2af"/>
+    <path d="M62 147h22m20 0h49" stroke="#ff8490"/>
+    <path d="m61 177 9 9 17-20m17 13h66" stroke="#ffd17c"/>
   </g>
 </svg>
