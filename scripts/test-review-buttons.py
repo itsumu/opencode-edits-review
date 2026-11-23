@@ -60,6 +60,14 @@ def main(directory, sid):
                     stream.feed(text)
                     active = set()
                     for y, line in enumerate(screen.display):
+                        for f, _ in fixtures:
+                            name = f['path']
+                            if name in line:
+                                cells = screen.buffer[y]
+                                start = ''.join(cells[x].data or ' ' for x in range(screen.columns)).index(name)
+                                positions[name] = (start+1, y+1)
+                                if all(cells[x].underscore for x in range(start, start+len(name))):
+                                    active.add(name)
                         for label in ('全部保留', '全部拒绝'):
                             if label not in line:
                                 continue
@@ -74,7 +82,7 @@ def main(directory, sid):
                         underlined.clear()
                         underlined.update(active)
                         frames.notify_all()
-                    if len(positions) == 2 and all(any(f['path'] in row for row in screen.display) for f, _ in fixtures):
+                    if len(positions) == 2 + len(fixtures):
                         ready.set()
             except (EOFError, OSError):
                 pass
@@ -100,11 +108,15 @@ def main(directory, sid):
                 print(f'{name}: filename #{expected}, counts correct')
             x, y = positions['全部拒绝']
             kx, ky = positions['全部保留']
-            for mx, my, expected in [(x, y, {'全部拒绝'}), (kx, ky, {'全部保留'}), (1, y, set())]:
+            for mx, my, expected in [(x, y, {'全部拒绝'}), (kx, ky, {'全部保留'}),
+                                     *((*positions[f['path']], {f['path']}) for f, _ in fixtures), (1, y, set())]:
                 proc.write(f'\x1b[<35;{mx};{my}M')
                 with frames:
                     assert frames.wait_for(lambda: underlined == expected, timeout=5), (expected, underlined)
-            print('Hover: reject -> keep -> outside; underline follows pointer')
+            print('Hover: reject -> keep -> added -> modified -> deleted -> outside')
+            dx, dy = positions['deleted.txt']
+            proc.write(f'\x1b[<0;{dx};{dy}M\x1b[<0;{dx};{dy}m')
+            assert actions.get(timeout=10) == 'open'
             proc.write(f'\x1b[<2;{x};{y}M\x1b[<2;{x};{y}m')
             proc.write(f'\x1b[<0;{x};{y}M\x1b[<32;{kx};{ky}M\x1b[<0;{kx};{ky}m')
             try:

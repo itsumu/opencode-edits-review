@@ -1,13 +1,13 @@
 /** @jsxImportSource @opentui/solid */
 import { Plugin, usePlugin } from "@opencode/plugin/tui"
-import { createSignal, For, Show, onMount, onCleanup } from "solid-js"
+import { createSignal, For, Show, onMount, onCleanup, type JSX } from "solid-js"
 import { statSync } from "node:fs"
 import { filename, load } from "../lib/reader.mjs"
 import { openInEditor } from "../lib/editor-bridge.mjs"
 
 const green = "#4cc991", red = "#ec7c84", yellow = "#e6bd6c"
 
-function ReviewButton(props: { label: string; color: string; click: () => void }) {
+function ReviewButton(props: { label: string; color: string; click: () => void; children?: JSX.Element }) {
   const { renderer } = usePlugin()
   const [hovered, setHovered] = createSignal(false)
   let pressed = false
@@ -32,6 +32,7 @@ function ReviewButton(props: { label: string; color: string; click: () => void }
       if (click) props.click()
     }}>
     <span style={{ fg: props.color, underline: hovered() }}>{props.label}</span>
+    {props.children}
   </text>
 }
 
@@ -80,11 +81,11 @@ function ReviewBar(props: { sid: string }) {
       <Show when={open()}>
         <Show when={rows().length}>
           <scrollbox height={Math.min(6, rows().length)}>
-            <For each={rows()}>{r => <text onMouseDown={() => launch("open", r.path)}>
-              <span style={{ fg: r.color }}>{r.conflict ? "⚠ " : "  "}{r.badge}  {r.path}</span>
+            <For each={rows()}>{r => <ReviewButton color={r.color}
+              label={`${r.conflict ? "⚠ " : "  "}${r.badge}  ${r.path}`} click={() => launch("open", r.path)}>
               <span style={{ fg: green }}>{r.plus > 0 ? `  +${r.plus}` : ""}</span>
               <span style={{ fg: red }}>{r.minus > 0 ? `  −${r.minus}` : ""}</span>
-            </text>}</For>
+            </ReviewButton>}</For>
           </scrollbox>
         </Show>
         <Show when={warning()}><text fg="#e6bd6c">{warning()}</text></Show>
