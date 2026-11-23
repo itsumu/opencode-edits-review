@@ -64,9 +64,9 @@ function ReviewBar(props: { sid: string }) {
         <Show when={rows().length}>
           <scrollbox height={Math.min(6, rows().length)}>
             <For each={rows()}>{r => <text onMouseDown={() => launch("open", r.path)}>
-              <span fg={r.color}>{r.conflict ? "⚠ " : "  "}{r.badge}  {r.path}</span>
-              <span fg={green}>{r.plus > 0 ? `  +${r.plus}` : ""}</span>
-              <span fg={red}>{r.minus > 0 ? `  −${r.minus}` : ""}</span>
+              <span style={{ fg: r.color }}>{r.conflict ? "⚠ " : "  "}{r.badge}  {r.path}</span>
+              <span style={{ fg: green }}>{r.plus > 0 ? `  +${r.plus}` : ""}</span>
+              <span style={{ fg: red }}>{r.minus > 0 ? `  −${r.minus}` : ""}</span>
             </text>}</For>
           </scrollbox>
         </Show>

@@ -35,8 +35,13 @@ def main(directory, sid):
         registry.mkdir()
         (registry / 'test.json').write_text(json.dumps(dict(port=httpd.server_port, pid=os.getpid(),
             token='test', folders=[directory], time=1)), encoding='utf8')
+        fixtures = [
+            (dict(path='added.txt', base=None, tip='b', plus=1, minus=0), '4cc991'),
+            (dict(path='modified.txt', base='a', tip='b', plus=1, minus=1), 'e6bd6c'),
+            (dict(path='deleted.txt', base='a', tip=None, plus=0, minus=1), 'ec7c84'),
+        ]
         Path(tmp, sid+'.json').write_text(json.dumps(dict(version=1, sid=sid, root=directory, active=[],
-            warnings=[], files=[dict(path='sample.txt', base='a', tip='b', plus=1, minus=1)])), encoding='utf8')
+            warnings=[], files=[f for f, _ in fixtures])), encoding='utf8')
         exe = Path(env['LOCALAPPDATA'], 'Programs/ai.opencode.desktop/resources/opencode-cli.exe')
         proc = PtyProcess.spawn([str(exe), '--standalone', '-s', sid], cwd=directory, env=env, dimensions=(40, 145))
         screen = pyte.Screen(145, 40)
@@ -60,7 +65,7 @@ def main(directory, sid):
                                 if ''.join(cells[x].data for x in range(col, min(col+8, screen.columns))).startswith(label):
                                     positions[label] = (col+4, y+1)
                                     break
-                    if len(positions) == 2:
+                    if len(positions) == 2 and all(any(f['path'] in row for row in screen.display) for f, _ in fixtures):
                         ready.set()
             except (EOFError, OSError):
                 pass
@@ -68,6 +73,22 @@ def main(directory, sid):
         threading.Thread(target=read, daemon=True).start()
         try:
             assert ready.wait(25), 'No buttons on screen'
+            for f, expected in fixtures:
+                name = f['path']
+                y = next(i for i, row in enumerate(screen.display) if name in row)
+                cells = screen.buffer[y]
+                line = ''.join(cells[x].data or ' ' for x in range(screen.columns))
+                def check_color(text, color):
+                    start = line.index(text)
+                    actual = {cells[x].fg for x in range(start, start + len(text))}
+                    assert actual == {color}, (name, text, actual, color)
+                check_color(name, expected)
+                for count, sign, color in [(f['plus'], '+', '4cc991'), (f['minus'], '−', 'ec7c84')]:
+                    if count:
+                        check_color(sign + str(count), color)
+                    else:
+                        assert sign not in line
+                print(f'{name}: filename #{expected}, counts correct')
             x, y = positions['全部拒绝']
             proc.write(f'\x1b[<2;{x};{y}M\x1b[<2;{x};{y}m')
             kx, ky = positions['全部保留']
