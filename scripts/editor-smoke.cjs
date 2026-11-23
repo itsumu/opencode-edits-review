@@ -32,5 +32,25 @@ exports.run = async function () {
   assert.equal(model.hunks(store.load(sid).files[0]).length, 1);
   await v.commands.executeCommand('editsReview.keepFile');
   assert.equal(store.load(sid).files.length, 0);
+  assert.equal(fs.readFileSync(path, 'utf8'), 'original user header\nfirst\nseparator\nmanually improved B\n');
+  // Exercise the actual Keep CodeLens (not a manually constructed "keep" argument).
+  // Keep must not rewrite the modified file, delete an addition, or restore a deletion.
+  for (const [name, before, after] of [
+    ['modified.txt', 'base\n', 'accepted\n'], ['added.txt', null, 'new\n'], ['deleted.txt', 'removed\n', null],
+  ]) {
+    const path = p.join(root, name);
+    if (after !== null) fs.writeFileSync(path, after);
+    const initialTime = fs.statSync(path, { throwIfNoEntry: false })?.mtimeMs;
+    await store.update(sid, root, s => model.capture(s.files, name, before, after));
+    await openInEditor(sid, 'open', name);
+    const rhs = v.window.tabGroups.activeTabGroup.activeTab.input.modified;
+    const buttons = await v.commands.executeCommand('vscode.executeCodeLensProvider', rhs);
+    const keep = buttons.find(b => b.command?.title.includes('保留此块'))?.command;
+    assert.ok(keep, 'missing Keep CodeLens for ' + name);
+    await v.commands.executeCommand(keep.command, ...keep.arguments);
+    assert.equal(store.load(sid).files.length, 0);
+    assert.equal(store.snapshot(root, name), after);
+    assert.equal(fs.statSync(path, { throwIfNoEntry: false })?.mtimeMs, initialTime);
+  }
   console.log('Edits Review: editor diff, lenses, dirty-buffer guard, reject, manual save and keep PASS');
 };

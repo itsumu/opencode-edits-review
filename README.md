@@ -17,7 +17,7 @@
    ```powershell
    npm ci
    npm run package:vscode
-   code --install-extension .\vscode\opencode-edits-review-0.1.1.vsix
+   code --install-extension .\vscode\opencode-edits-review-0.1.2.vsix
    ```
 
 2. 把**插件仓库的绝对目录**追加到要工作的父目录的 `opencode.json` 的 `plugins` 数组中。若希望所有工作区启用，也可以改用户的 `~/.config/opencode/opencode.json`。保留已有配置和其他插件。可用 `(Get-Location).Path.Replace('\','/')` 得到正斜杠路径。例如：
@@ -38,6 +38,7 @@
 - **逐块处理**：左侧是基线，右侧是实际工作文件。点 CodeLens **保留此块 / 拒绝此块**，也可以用标题栏或命令 **Edits Review: 选择差异块并处理**。如果 VS Code 未显示内联按钮，可启用 `editor.codeLens`、`diffEditor.codeLens` 或直接用命令。
 - **手改后保存**：右侧直接编辑并按 `Ctrl+S`。保存不等于保留。拒绝其他不重叠的块会保留你的修改；和手改重叠或位置不确定时会停止，允许你手动合并，再保留。未保存的编辑不会被强制写回。
 - **Keep** 仅移动该块的审阅基线，**Reject** 将该块从工作文件移除。整文件和会话级操作只针对待审记录。全部操作先确认，冲突文件跳过并报告，不回滚其他已成功处理的文件。
+- 有疑问时可在 VS Code 的「输出 → Edits Review」核对批量动作的请求、确认或取消，以及每个已处理文件的 `keep` / `reject`；不记录文件内容。批量按钮只响应在同一按钮上按下并松开的鼠标左键。
 - **重开 diff** 不会提交 Git、更改暂存区或删除聊天历史。删除文件显示只读空右侧；拒绝删除可以还原文件内容。新增文件作为一个块审阅。
 
 ## 捕获范围

@@ -1,7 +1,7 @@
 {
   "name": "opencode-edits-review",
   "publisher": "local-review",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "icon": "media/icon.png",
   "displayName": "OpenCode Edits Review",
   "description": "Review cumulative OpenCode edits in the native VS Code diff editor.",

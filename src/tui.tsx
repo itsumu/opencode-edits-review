@@ -37,6 +37,17 @@ function ReviewBar(props: { sid: string }) {
   }
   const plus = () => rows().reduce((n, r) => n + r.plus, 0)
   const minus = () => rows().reduce((n, r) => n + r.minus, 0)
+  let pressed: "keep" | "reject" | undefined
+  const button = (action: "keep" | "reject") => ({
+    onMouseDown: (e: { button: number }) => { pressed = e.button === 0 ? action : undefined },
+    onMouseOut: () => { pressed = undefined },
+    onMouseDrag: () => { pressed = undefined },
+    onMouseUp: (e: { button: number; isDragging?: boolean }) => {
+      const click = pressed === action && e.button === 0 && !e.isDragging
+      pressed = undefined
+      if (click && !busy()) void launch(action)
+    },
+  })
   return <Show when={rows().length || warning()}>
     <box flexDirection="column">
       <box flexDirection="row" flexWrap="wrap">
@@ -44,8 +55,9 @@ function ReviewBar(props: { sid: string }) {
         <Show when={plus() > 0}><text fg={green}>+{plus()} </text></Show>
         <Show when={minus() > 0}><text fg={red}>−{minus()}  </text></Show>
         <Show when={!busy()} fallback={<text>记录中…</text>}>
-          <text onMouseDown={() => launch("reject")}>[全部拒绝] </text>
-          <text onMouseDown={() => launch("keep")}>[全部保留]</text>
+          <text selectable={false} fg={red} {...button("reject")}>[全部拒绝]</text>
+          <text>  </text>
+          <text selectable={false} fg={green} {...button("keep")}>[全部保留]</text>
         </Show>
       </box>
       <Show when={open()}>

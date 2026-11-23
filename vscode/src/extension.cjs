@@ -56,10 +56,12 @@ async function writeResult(root, rel, current, wanted) {
 }
 async function activate(context) {
   const subs = context.subscriptions;
+  const log = v.window.createOutputChannel('Edits Review', { log: true });
+  subs.push(log);
   const lensEvent = new v.EventEmitter(), baseEvent = new v.EventEmitter();
   const notify = msg => v.window.showErrorMessage(`Edits Review: ${msg}`);
   const guarded = fn => async (...args) => {
-    try { return await fn(...args); } catch (e) { void notify(e.message ?? String(e)); }
+    try { return await fn(...args); } catch (e) { log.warn(String(e)); void notify(e.message ?? String(e)); }
   };
   let seen;
   // Keep virtual baselines readable after the last pending block disappears.
@@ -128,6 +130,7 @@ async function activate(context) {
     if (file) await openFile(sid, file.label);
   }
   async function act(sid, file, action, index, rev) {
+    if (action !== 'keep' && action !== 'reject') throw Error('未知审阅动作。');
     const state = stateFor(sid);
     await store.update(sid, state.root, async s => {
       if (s.active.length) throw Error('Agent 正在写文件，请稍后重试。');
@@ -137,12 +140,14 @@ async function activate(context) {
       if (findDoc(path)?.isDirty) throw Error('当前有未保存的手改，请先保存再审阅。');
       const current = store.snapshot(s.root, file);
       const result = model.decide(f, current, action, index);
-      await writeResult(s.root, file, current, result.current);
+      if (action === 'reject') await writeResult(s.root, file, current, result.current);
       const displayedBase = result.base === result.tip ? result.current : result.base;
       last.set(sourceUri(sid, file, 'base').toString(), displayedBase ?? '');
       Object.assign(f, { base: result.base, tip: result.tip, conflict: false });
       model.prune(s.files, f);
     });
+    log.info(JSON.stringify({ action, sid, file, block: index,
+      effect: action === 'keep' ? 'baseline-only' : 'revert', revision: rev }));
     seen = undefined; refresh();
   }
   async function fileAction(action) {
@@ -151,11 +156,19 @@ async function activate(context) {
     if (f) await act(sid, file, action, 'all', model.revision(f));
   }
   async function bulk(action, sid) {
+    if (action !== 'keep' && action !== 'reject') throw Error('未知批量审阅动作。');
     const s = stateFor(sid);
     const todo = s.files.map(f => [f.path, model.revision(f)]);
     if (!todo.length) return;
     const verb = action === 'keep' ? '保留' : '拒绝';
-    if (!await v.window.showWarningMessage(`${verb}本会话 ${todo.length} 个文件的待审变更？有冲突的文件会跳过。`, { modal: true }, verb)) return;
+    log.info(`request ${action} all ${sid} files=${todo.length}`);
+    const reject = action === 'reject';
+    const confirm = reject ? '拒绝并回退文件' : '保留当前修改';
+    const picked = await v.window.showWarningMessage(
+      reject ? `将回退 ${todo.length} 个文件的待审修改。` : `保留 ${todo.length} 个文件的当前修改？不会写入工作文件。`,
+      { modal: true }, ...(reject ? ['不回退', confirm] : [confirm]));
+    if (picked !== confirm) { log.info(`cancel ${action} all ${sid}`); return; }
+    log.info(`confirm ${action} all ${sid}`);
     const failed = [];
     for (const [file, rev] of todo) {
       try { await act(sid, file, action, 'all', rev); } catch (e) { failed.push(file + ': ' + e.message); }
