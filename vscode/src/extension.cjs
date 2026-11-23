@@ -1,6 +1,7 @@
 const v = require('vscode');
 const fs = require('node:fs'), p = require('node:path');
 const store = require('../../lib/store.cjs'), model = require('../../lib/review.cjs');
+const { serveEditor } = require('../../lib/editor-bridge.mjs');
 const SCHEME = 'edits-review';
 function keyPath(path) { return process.platform === 'win32' ? path.toLowerCase() : path; }
 function inWorkspace(state) {
@@ -53,7 +54,7 @@ async function writeResult(root, rel, current, wanted) {
     if (store.snapshot(root, rel) !== wanted) throw Error('保存时内容再次改变（可能为格式化器）；请重新审阅。');
   }
 }
-function activate(context) {
+async function activate(context) {
   const subs = context.subscriptions;
   const lensEvent = new v.EventEmitter(), baseEvent = new v.EventEmitter();
   const notify = msg => v.window.showErrorMessage(`Edits Review: ${msg}`);
@@ -119,8 +120,12 @@ function activate(context) {
     if (!fs.existsSync(store.home())) { v.window.showInformationMessage('暂无待审变更。'); return; }
     const sid = await chooseSession();
     if (!sid) return;
-    const file = await v.window.showQuickPick(stateFor(sid).files.map(f => f.path), { title: '选择待审文件' });
-    if (file) await openFile(sid, file);
+    const file = await v.window.showQuickPick(stateFor(sid).files.map(f => {
+      const [icon, color] = f.base === null ? ['diff-added', 'added'] : f.tip === null ? ['diff-removed', 'deleted'] : ['diff-modified', 'modified'];
+      return { label: f.path, description: counts(f.plus, f.minus),
+        iconPath: new v.ThemeIcon(icon, new v.ThemeColor(`gitDecoration.${color}ResourceForeground`)) };
+    }), { title: '选择待审文件' });
+    if (file) await openFile(sid, file.label);
   }
   async function act(sid, file, action, index, rev) {
     const state = stateFor(sid);
@@ -170,7 +175,7 @@ function activate(context) {
     if (!f) return;
     const rev = model.revision(f);
     const block = await v.window.showQuickPick(model.hunks(f).map((h, i) =>
-      ({ label: `块 ${i + 1} · 第 ${h.b + 1} 行 · +${h.new.length} −${h.old.length}`, i })));
+      ({ label: `块 ${i + 1} · 第 ${h.b + 1} 行`, description: counts(h.new.length, h.old.length), i })));
     if (!block) return;
     const action = await v.window.showQuickPick(['保留', '拒绝']);
     if (action) await act(sid, file, action === '保留' ? 'keep' : 'reject', block.i, rev);
@@ -201,5 +206,11 @@ function activate(context) {
     if (action === 'open') await openFile(sid, q.get('file'));
     else if (['reject', 'keep'].includes(action)) await bulk(action, sid);
   }) }));
+  const bridge = await serveEditor(() => (v.workspace.workspaceFolders ?? [])
+    .filter(f => f.uri.scheme === 'file' && fs.existsSync(f.uri.fsPath)).map(f => fs.realpathSync(f.uri.fsPath)),
+    (action, sid, file) => action === 'open' ? openFile(sid, file) : bulk(action, sid), notify);
+  subs.push(bridge, v.workspace.onDidChangeWorkspaceFolders(bridge.publish),
+    v.window.onDidChangeWindowState(w => { if (w.focused) bridge.publish(); }));
 }
+function counts(plus, minus) { return [plus > 0 && `+${plus}`, minus > 0 && `−${minus}`].filter(Boolean).join(' '); }
 module.exports = { activate };

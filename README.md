@@ -17,7 +17,7 @@
    ```powershell
    npm ci
    npm run package:vscode
-   code --install-extension .\vscode\opencode-edits-review-0.1.0.vsix
+   code --install-extension .\vscode\opencode-edits-review-0.1.1.vsix
    ```
 
 2. 把**插件仓库的绝对目录**追加到要工作的父目录的 `opencode.json` 的 `plugins` 数组中。若希望所有工作区启用，也可以改用户的 `~/.config/opencode/opencode.json`。保留已有配置和其他插件。可用 `(Get-Location).Path.Replace('\','/')` 得到正斜杠路径。例如：
@@ -30,7 +30,7 @@
 
    OpenCode 从同一个包加载服务端和 `./tui` 两个入口。不需要把代码复制到两个子仓库，也不需要在父目录 `git init`。如果已有终端未加载插件，重新打开该项目的 OpenCode 终端。
 
-3. 用 VS Code 打开**包含两个仓库的父目录**，从这个目录运行 `opencode`。让 Agent 使用 `edit`、`write` 或 `patch` 修改文件，点击待审栏展开。第一次打开 `vscode://` 链接，系统或 VS Code 可能会询问是否打开；如果链接打开了错误窗口，直接在正确窗口运行命令 **Edits Review: 打开待审变更**。
+3. 用 VS Code 打开**包含两个仓库的父目录**，从这个目录运行 `opencode`。让 Agent 使用 `edit`、`write` 或 `patch` 修改文件。待审栏标题负责折叠；点击文件行直接在匹配工作区的编辑器中打开 diff，不依赖系统 URL 协议。新增、修改、删除分别用绿 `A`、黄 `M`、红 `D`；只显示非零的增删行数。若同一个目录开了多个窗口，优先最近获得焦点的窗口。升级扩展后如未连接，请重新加载 VS Code 窗口。
 
 ## 审阅方式
 

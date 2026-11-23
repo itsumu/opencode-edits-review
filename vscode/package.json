@@ -1,13 +1,14 @@
 {
   "name": "opencode-edits-review",
   "publisher": "local-review",
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "icon": "media/icon.png",
   "displayName": "OpenCode Edits Review",
   "description": "Review cumulative OpenCode edits in the native VS Code diff editor.",
   "engines": { "vscode": "^1.96.0" },
   "extensionKind": ["workspace"],
   "capabilities": { "untrustedWorkspaces": { "supported": false } },
-  "activationEvents": ["onUri", "onFileSystem:edits-review"],
+  "activationEvents": ["onStartupFinished", "onUri", "onFileSystem:edits-review"],
   "main": "./dist/extension.cjs",
   "contributes": {
     "commands": [

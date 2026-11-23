@@ -5,14 +5,17 @@ const store = require('../lib/store.cjs'), model = require('../lib/review.cjs');
 exports.run = async function () {
   const root = v.workspace.workspaceFolders[0].uri.fsPath;
   if (!process.env.EDITS_REVIEW_HOME || !p.basename(root).startsWith('edits-review-fixture-')) throw Error('Requires isolated smoke workspace');
-  const sid = 'ses_editorSmoke', file = 'sample.txt', path = p.join(root, file);
+  const sid = 'ses_editorSmoke', file = '测试 & #1.txt', path = p.join(root, file);
   const base = 'original user header\nfirst\nseparator\nlast\n', tip = 'original user header\nONE\nseparator\nTWO\n';
   fs.writeFileSync(path, tip);
   await store.update(sid, root, s => model.capture(s.files, file, base, tip));
   await v.extensions.getExtension('local-review.opencode-edits-review').activate();
   const left = v.Uri.from({ scheme: 'edits-review', path: '/' + file, query: `sid=${sid}&side=base` });
   const right = v.Uri.file(path);
-  await v.commands.executeCommand('vscode.diff', left, right, 'Integration review');
+  const { openInEditor } = await import('../lib/editor-bridge.mjs');
+  await openInEditor(sid, 'open', file); // same path as clicking a TUI file row
+  const opened = v.window.tabGroups.activeTabGroup.activeTab.input;
+  assert.ok(opened instanceof v.TabInputTextDiff && opened.modified.toString() === right.toString());
   const doc = await v.workspace.openTextDocument(right);
   assert.equal((await v.workspace.openTextDocument(left)).getText(), base);
   const f = store.load(sid).files[0];
