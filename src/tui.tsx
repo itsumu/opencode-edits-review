@@ -7,6 +7,34 @@ import { openInEditor } from "../lib/editor-bridge.mjs"
 
 const green = "#4cc991", red = "#ec7c84", yellow = "#e6bd6c"
 
+function ReviewButton(props: { label: string; color: string; click: () => void }) {
+  const { renderer } = usePlugin()
+  const [hovered, setHovered] = createSignal(false)
+  let pressed = false
+  function leave() {
+    pressed = false
+    if (!hovered()) return
+    setHovered(false)
+    renderer.setMousePointer?.("auto")
+  }
+  onCleanup(leave)
+  return <text selectable={false} fg={props.color}
+    onMouseOver={() => {
+      setHovered(true)
+      renderer.setMousePointer?.("pointer")
+    }}
+    onMouseOut={leave}
+    onMouseDown={e => { pressed = e.button === 0 }}
+    onMouseDrag={() => { pressed = false }}
+    onMouseUp={e => {
+      const click = pressed && e.button === 0 && !e.isDragging
+      pressed = false
+      if (click) props.click()
+    }}>
+    <span style={{ fg: props.color, underline: hovered() }}>{props.label}</span>
+  </text>
+}
+
 function ReviewBar(props: { sid: string }) {
   const ctx = usePlugin()
   const [open, toggle] = createSignal(true)
@@ -37,17 +65,6 @@ function ReviewBar(props: { sid: string }) {
   }
   const plus = () => rows().reduce((n, r) => n + r.plus, 0)
   const minus = () => rows().reduce((n, r) => n + r.minus, 0)
-  let pressed: "keep" | "reject" | undefined
-  const button = (action: "keep" | "reject") => ({
-    onMouseDown: (e: { button: number }) => { pressed = e.button === 0 ? action : undefined },
-    onMouseOut: () => { pressed = undefined },
-    onMouseDrag: () => { pressed = undefined },
-    onMouseUp: (e: { button: number; isDragging?: boolean }) => {
-      const click = pressed === action && e.button === 0 && !e.isDragging
-      pressed = undefined
-      if (click && !busy()) void launch(action)
-    },
-  })
   return <Show when={rows().length || warning()}>
     <box flexDirection="column">
       <box flexDirection="row" flexWrap="wrap">
@@ -55,9 +72,9 @@ function ReviewBar(props: { sid: string }) {
         <Show when={plus() > 0}><text fg={green}>+{plus()} </text></Show>
         <Show when={minus() > 0}><text fg={red}>−{minus()}  </text></Show>
         <Show when={!busy()} fallback={<text>记录中…</text>}>
-          <text selectable={false} fg={red} {...button("reject")}>[全部拒绝]</text>
+          <ReviewButton color={red} label="[全部拒绝]" click={() => !busy() && launch("reject")} />
           <text>  </text>
-          <text selectable={false} fg={green} {...button("keep")}>[全部保留]</text>
+          <ReviewButton color={green} label="[全部保留]" click={() => !busy() && launch("keep")} />
         </Show>
       </box>
       <Show when={open()}>

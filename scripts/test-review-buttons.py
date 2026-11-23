@@ -48,6 +48,8 @@ def main(directory, sid):
         stream = pyte.Stream(screen)
         ready = threading.Event()
         positions = {}
+        frames = threading.Condition()
+        underlined = set()
 
         def read():
             try:
@@ -56,6 +58,7 @@ def main(directory, sid):
                     if '\x1b[6n' in text:
                         proc.write('\x1b[1;1R')
                     stream.feed(text)
+                    active = set()
                     for y, line in enumerate(screen.display):
                         for label in ('全部保留', '全部拒绝'):
                             if label not in line:
@@ -64,7 +67,13 @@ def main(directory, sid):
                             for col in range(screen.columns-1):
                                 if ''.join(cells[x].data for x in range(col, min(col+8, screen.columns))).startswith(label):
                                     positions[label] = (col+4, y+1)
+                                    if cells[col].underscore:
+                                        active.add(label)
                                     break
+                    with frames:
+                        underlined.clear()
+                        underlined.update(active)
+                        frames.notify_all()
                     if len(positions) == 2 and all(any(f['path'] in row for row in screen.display) for f, _ in fixtures):
                         ready.set()
             except (EOFError, OSError):
@@ -90,8 +99,13 @@ def main(directory, sid):
                         assert sign not in line
                 print(f'{name}: filename #{expected}, counts correct')
             x, y = positions['全部拒绝']
-            proc.write(f'\x1b[<2;{x};{y}M\x1b[<2;{x};{y}m')
             kx, ky = positions['全部保留']
+            for mx, my, expected in [(x, y, {'全部拒绝'}), (kx, ky, {'全部保留'}), (1, y, set())]:
+                proc.write(f'\x1b[<35;{mx};{my}M')
+                with frames:
+                    assert frames.wait_for(lambda: underlined == expected, timeout=5), (expected, underlined)
+            print('Hover: reject -> keep -> outside; underline follows pointer')
+            proc.write(f'\x1b[<2;{x};{y}M\x1b[<2;{x};{y}m')
             proc.write(f'\x1b[<0;{x};{y}M\x1b[<32;{kx};{ky}M\x1b[<0;{kx};{ky}m')
             try:
                 unexpected = actions.get(timeout=1)
