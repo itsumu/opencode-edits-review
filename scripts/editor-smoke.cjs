@@ -9,7 +9,8 @@ exports.run = async function () {
   const base = 'original user header\nfirst\nseparator\nlast\n', tip = 'original user header\nONE\nseparator\nTWO\n';
   fs.writeFileSync(path, tip);
   await store.update(sid, root, s => model.capture(s.files, file, base, tip));
-  await v.extensions.getExtension('local-review.opencode-edits-review').activate();
+  const { publisher, name } = require('../vscode/package.json');
+  await v.extensions.getExtension(`${publisher}.${name}`).activate();
   const left = v.Uri.from({ scheme: 'edits-review', path: '/' + file, query: `sid=${sid}&side=base` });
   const right = v.Uri.file(path);
   const { openInEditor } = await import('../lib/editor-bridge.mjs');
