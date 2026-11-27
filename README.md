@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · **English**
 
-Let the agent keep working. OpenCode tracks what you haven't reviewed yet; VS Code opens each file in its native diff editor so you can keep, reject, or edit individual blocks. The workspace does not have to be a Git repository.
+Let the agent keep working. OpenCode tracks what you haven't reviewed yet; VS Code opens each file in its native diff editor so you can keep, reject, or **edit** individual blocks. The workspace does not have to be a Git repository.
 
 ![Live example: the pending list on the left contains three files from two turns; the editable diff on the right shows the client's retry policy](assets/review-retry-policy.en.png)
 

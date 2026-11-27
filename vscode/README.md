@@ -1,6 +1,6 @@
 # OpenCode Edits Review
 
-Review cumulative changes from an OpenCode session in VS Code's native diff editor. Keep or reject individual blocks, or edit the working side before deciding. Multiple repositories under a common folder work without making that folder a Git repository.
+Review cumulative changes from an OpenCode session in VS Code's native diff editor. Keep or reject individual blocks, or **edit** the working side before deciding. Multiple repositories under a common folder work without making that folder a Git repository.
 
 **This extension is the editor companion.** It needs the [OpenCode capture plugin](https://github.com/itsumu/opencode-edits-review#本地安装) on the same machine and under the same OS account. By itself, the extension does not record edits.
 

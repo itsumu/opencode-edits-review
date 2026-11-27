@@ -2,7 +2,7 @@
 
 **简体中文** · [English](README.md)
 
-让 Agent 继续工作，按自己的节奏审阅。OpenCode 汇总尚未确认的改动，VS Code 用原生 diff 逐块保留、拒绝或手改。工作目录不必是 Git 仓库。
+让 Agent 继续工作，按自己的节奏审阅。OpenCode 汇总尚未确认的改动，VS Code 用原生 diff 逐块保留、拒绝或**手改**。工作目录不必是 Git 仓库。
 
 ![实机操作：左侧待审栏累积两轮的三个文件，右侧是可逐块审阅的客户端重试策略差异](assets/review-retry-policy.png)
 
