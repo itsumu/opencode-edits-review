@@ -8,7 +8,7 @@ Review cumulative changes from an OpenCode session in VS Code's native diff edit
 
 ## Get started
 
-1. Install the OpenCode capture plugin using the [setup guide](https://github.com/itsumu/opencode-edits-review/blob/main/README.en.md#install-locally).
+1. Install the OpenCode capture plugin using the [setup guide](https://github.com/itsumu/opencode-edits-review/blob/main/README.md#install-locally).
 2. Open the session's working folder in VS Code. If it contains several repositories, open their common parent.
 3. Click a pending file above the OpenCode prompt, or run **Edits Review: Open pending edits** in the Command Palette.
 
@@ -16,4 +16,4 @@ The left side is the review baseline; the right side is the actual working file.
 
 English and Simplified Chinese are supported. The current release targets local desktop workspaces; Remote SSH, containers, and file changes made indirectly through shell commands are outside its capture scope.
 
-[English documentation](https://github.com/itsumu/opencode-edits-review/blob/main/README.en.md) · [中文文档](https://github.com/itsumu/opencode-edits-review/blob/main/README.md) · [Report an issue](https://github.com/itsumu/opencode-edits-review/issues)
+[English documentation](https://github.com/itsumu/opencode-edits-review/blob/main/README.md) · [中文文档](https://github.com/itsumu/opencode-edits-review/blob/main/README.zh-CN.md) · [Report an issue](https://github.com/itsumu/opencode-edits-review/issues)
